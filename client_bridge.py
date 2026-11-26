@@ -1491,16 +1491,10 @@ class ClientBridge:
         if not self.client_id:
             self.client_id = self.rpc.find_client_id_by_hostname(self.hostname)
             if self.client_id:
-                if not self._client_id_ever_resolved:
-                    self._client_id_ever_resolved = True
-                    self.volume = 0
-                    self.rpc.set_volume(self.client_id, 0)
-                    self.send_vol_update(0)
-                else:
-                    vol = self.rpc.get_volume_for_client(self.client_id)
-                    if vol is not None:
-                        self.volume = vol
-                    self.send_vol_update(self.volume)
+                vol = self.rpc.get_volume_for_client(self.client_id)
+                if vol is not None:
+                    self.volume = vol
+                self.send_vol_update(self.volume)
                 self.send_state(force=True)
                 self.broadcast_ctrl_state()
 
@@ -1524,13 +1518,14 @@ class ClientBridge:
         self._last_rpc_attempt = 0.0
         self.bt_connected      = False
         self.bt_dev_name       = ""
-        self.volume            = 0
         for _ in range(5):
             self._snap_server_ip = get_snapserver_ip()
             if self._snap_server_ip and self.rpc.connect(self._snap_server_ip):
                 self.client_id = self.rpc.find_client_id_by_hostname(self.hostname)
                 if self.client_id:
-                    self.rpc.set_volume(self.client_id, 0)
+                    v = self.rpc.get_volume_for_client(self.client_id)
+                    if v is not None:
+                        self.volume = v
                     break
             time.sleep(1)
         self.send_state(force=True)
